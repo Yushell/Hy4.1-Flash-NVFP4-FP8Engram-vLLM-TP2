@@ -1,0 +1,14 @@
+# Local-only files
+local.env
+runbook.local.md
+
+# Conversion / download scratch
+*.part
+*.pos
+*.tmp
+results/categories_*.json
+results/*.log
+
+# Python
+__pycache__/
+*.pyc
