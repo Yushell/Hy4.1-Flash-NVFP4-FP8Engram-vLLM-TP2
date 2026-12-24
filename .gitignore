@@ -6,8 +6,10 @@ runbook.local.md
 *.part
 *.pos
 *.tmp
-results/categories_*.json
+
+# Local run logs and boot logs (raw bench JSON is kept)
 results/*.log
+results/boot-*.log
 
 # Python
 __pycache__/

@@ -55,16 +55,32 @@ FLAGS=(--init --name "$CONTAINER" --gpus all --ipc host --network host --shm-siz
 
 TAIL=(--nnodes 2 --master-addr "$head_ip" --master-port "$MASTER_PORT")
 
+# Patches 0001 and 0002: bound files extracted from the pinned image and patched (see patches/README.md).
+PATCH_ARGS=()
+if [ -f "$REPO_ROOT/patches/dfly_config.py" ]; then
+  PATCH_ARGS+=(-v "$REPO_ROOT/patches/dfly_config.py:/usr/local/lib/python3.12/dist-packages/vllm/models/hy_v4/dfly_config.py:ro")
+fi
+if [ -f "$REPO_ROOT/patches/hy_v4_reasoning_parser.py" ]; then
+  PATCH_ARGS+=(-v "$REPO_ROOT/patches/hy_v4_reasoning_parser.py:/usr/local/lib/python3.12/dist-packages/vllm/reasoning/hy_v4_reasoning_parser.py:ro")
+fi
+if [ "${#PATCH_ARGS[@]}" -gt 0 ]; then
+  PATCH_ARGS+=(-e PYTHONPYCACHEPREFIX=/tmp/pycache)
+fi
+
 WORKER_RUN=(docker run -d "${FLAGS[@]}"
   -e NCCL_SOCKET_IFNAME="$worker_if" -e GLOO_SOCKET_IFNAME="$worker_if" -e TP_SOCKET_IFNAME="$worker_if"
   -e NCCL_IB_HCA="$worker_hca"
-  -v "$MODEL_DIR:/model:ro" -v "$CACHE_DIR:/cache" -e FLASHINFER_WORKSPACE_BASE=/cache -e MAX_JOBS=4
+  -v "$MODEL_DIR:/model:ro" -v "$CACHE_DIR:/cache" -v "$CACHE_DIR/vllm:/root/.cache/vllm" -v "$CACHE_DIR/flashinfer:/root/.cache/flashinfer"
+  -e FLASHINFER_WORKSPACE_BASE=/cache -e MAX_JOBS=4
+  "${PATCH_ARGS[@]}"
   "$IMAGE" "${ARGS[@]}" "${TAIL[@]}" --node-rank 1 --headless)
 
 HEAD_RUN=(docker run -d "${FLAGS[@]}"
   -e NCCL_SOCKET_IFNAME="$head_if" -e GLOO_SOCKET_IFNAME="$head_if" -e TP_SOCKET_IFNAME="$head_if"
   -e NCCL_IB_HCA="$head_hca"
-  -v "$MODEL_DIR:/model:ro" -v "$CACHE_DIR:/cache" -e FLASHINFER_WORKSPACE_BASE=/cache -e MAX_JOBS=4
+  -v "$MODEL_DIR:/model:ro" -v "$CACHE_DIR:/cache" -v "$CACHE_DIR/vllm:/root/.cache/vllm" -v "$CACHE_DIR/flashinfer:/root/.cache/flashinfer"
+  -e FLASHINFER_WORKSPACE_BASE=/cache -e MAX_JOBS=4
+  "${PATCH_ARGS[@]}"
   "$IMAGE" "${ARGS[@]}" "${TAIL[@]}" --node-rank 0 --host "$HOST" --port "$PORT")
 
 if [ "$DRY" = 1 ]; then
@@ -96,8 +112,8 @@ avail_gb=$(awk '/MemAvailable/ { printf "%d", $2/1048576 }' /proc/meminfo)
 echo "MemAvailable on this node: ${avail_gb} GB (want >= 100 GB before boot; see RUNBOOK.md)"
 [ "$avail_gb" -ge 100 ] || die "not enough free memory (${avail_gb} GB): stop the other service and drop caches first"
 
-mkdir -p "$CACHE_DIR"
-on_worker "mkdir -p $(printf '%q' "$CACHE_DIR")"
+mkdir -p "$CACHE_DIR" "$CACHE_DIR/vllm" "$CACHE_DIR/flashinfer"
+on_worker "mkdir -p $(printf '%q' "$CACHE_DIR") $(printf '%q' "$CACHE_DIR/vllm") $(printf '%q' "$CACHE_DIR/flashinfer")"
 
 echo "starting worker rank on $WORKER_HOST ($worker_ip)"
 on_worker "$(printf '%q ' "${WORKER_RUN[@]}")" >/dev/null

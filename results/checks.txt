@@ -1,0 +1,9 @@
+PASS models - ids=['hy4.1-flash']
+PASS context - served id=hy4.1-flash context_length=262144
+PASS thinking_off - content='42' reasoning_chars=0
+PASS thinking_on - reasoning_chars=167 content='51'
+PASS streaming - chunks_text='1 2 3 4 5 6 7 8 9 10' wall=0.58s
+PASS tool_call - tool_calls=[{"id": "chatcmpl-tool-a0e1f6b08e72d509", "type": "function", "function": {"name": "get_weather", "arguments": "{\"city\": \"Paris\"}"}}]
+PASS image - content='Red'
+
+7/7 checks passed

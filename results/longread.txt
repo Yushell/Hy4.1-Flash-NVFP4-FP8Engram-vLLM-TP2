@@ -1,0 +1,4 @@
+target 8000: 7163 prompt tokens, first token after 3.71 s, 1933 tok/s reading, code found: True
+target 32000: 28497 prompt tokens, first token after 12.25 s, 2327 tok/s reading, code found: True
+target 64000: 56970 prompt tokens, first token after 21.63 s, 2634 tok/s reading, code found: True
+target 118000: 105321 prompt tokens, first token after 40.47 s, 2603 tok/s reading, code found: True

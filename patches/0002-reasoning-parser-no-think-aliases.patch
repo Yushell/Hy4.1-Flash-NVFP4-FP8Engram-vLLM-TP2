@@ -1,0 +1,16 @@
+diff --git a/vllm/reasoning/hy_v4_reasoning_parser.py b/vllm/reasoning/hy_v4_reasoning_parser.py
+--- a/vllm/reasoning/hy_v4_reasoning_parser.py
++++ b/vllm/reasoning/hy_v4_reasoning_parser.py
+@@ -266,7 +266,11 @@ class HYV4ReasoningParser(ReasoningParser):
+                 kwargs.get("reasoning_effort") or DEFAULT_REASONING_EFFORT
+             )
+         logger.debug("reasoning_effort for choosing parser: %s", reasoning_effort)
+-        thinking = reasoning_effort != "no_think"
++        # Same rule as the chat template: none/minimal/low and enable_thinking=false select no_think.
++        thinking = (
++            reasoning_effort not in ("no_think", "none", "minimal", "low")
++            and chat_kwargs.get("enable_thinking") is not False
++        )
+ 
+         self._extractor = build_reasoning_extractor(tokenizer, thinking=thinking)
+         self._streaming_content_ids: list[int] | None = None

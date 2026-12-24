@@ -1,8 +1,8 @@
 # Runbook: two-Spark TP2 window
 
 Generic sequence for a machine pair that is otherwise idle. Replace `spark-a` (head) and `spark-b` (worker) with your
-hostnames; the recipe scripts live in the repo root. The lab-specific copy of this runbook (real hosts, the incumbent
-lane's stop/restore commands, disk candidates) is kept out of git as `runbook.local.md`.
+hostnames; the recipe scripts live in the repo root. Keep your own hostnames, stop/restore commands and disk
+candidates in an untracked `runbook.local.md`.
 
 Nothing here is automatic: every phase is run by hand, and the window owner decides when to stop the incumbent.
 
@@ -35,6 +35,13 @@ docker save <image> | ssh spark-b docker load      # if the worker pull is slow 
 ```
 
 Verify both nodes: `docker image inspect <image> --format '{{.Id}}'` prints the same image id.
+
+Then build patch 0001 on BOTH nodes (the `-v` mount path is per-node):
+
+```bash
+./scripts/build_patches.sh                          # head
+rsync -a --exclude .git patches/ <worker>:<repo>/patches/ && ssh <worker> 'cd <repo> && ./scripts/build_patches.sh'
+```
 
 ## Phase 3: prepare the model directory (head)
 
@@ -106,3 +113,10 @@ Keep the recipe only if, against the one-Spark published rows on the same harnes
 
 If the gate is missed or the build cannot reach a working server on the two-node path, roll back and record the
 failure in `CHANGELOG.md` with the boot logs.
+
+First-run outcome (2026-12-24, see README): smoke 7/7; prompt reading 1.5 to 2.0x (gate met); with
+`DRAFT_TOKENS=7`, JSON 1.68x, reasoning 1.35x, coding 1.24x, HTML 1.23x vs one Spark (gate met on JSON, close on the
+rest); prose/narrative/summary level or below (the "no core row below 1.2x" clause missed on prose, 0.98x);
+`MemAvailable` 11 GiB on rank 0 (gate missed by 4 GiB). DRAFT=3 keeps prose and format at one-Spark levels but
+gives up most of the structured-output gain. The recipe is published as a measured build with those trade-offs
+spelled out, not as an unconditional replacement for a single-Spark lane.
